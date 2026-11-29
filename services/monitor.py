@@ -27,7 +27,6 @@ def send_pending_notifications(bot):
 
     for notification_id, user_id, message_text, attempts in notifications:
 
-        # Проверяем лимит попыток до отправки
         if attempts >= 5:
             try:
                 failed = mark_notification_failed(notification_id)
@@ -50,12 +49,12 @@ def send_pending_notifications(bot):
 
             continue
 
-        # Часть 1. Отправка сообщения Telegram
+
         try:
             bot.send_message(user_id, message_text)
 
         except Exception as error:
-            # Увеличиваем количество неудачных попыток
+
             try:
                 attempts = increment_notification_attempts(notification_id)
             except Exception:
@@ -91,7 +90,7 @@ def send_pending_notifications(bot):
 
                 continue
 
-            # Сохраняем текст ошибки
+
             try:
                 saved = save_notification_error(
                     notification_id,
@@ -108,7 +107,6 @@ def send_pending_notifications(bot):
                     f"Ошибка сохранения текста ошибки уведомления {notification_id}"
                 )
 
-            # Определяем, можно ли повторить отправку
             if not is_temporary_error(error) or attempts >= 5:
                 try:
                     failed = mark_notification_failed(notification_id)
@@ -150,7 +148,6 @@ def send_pending_notifications(bot):
 
             continue
 
-        # Часть 2. Обновление статуса в SQLite после успешной отправки
         try:
             marked = mark_notification_sent(notification_id)
 
@@ -180,7 +177,7 @@ def run_monitoring_cycle(bot):
             subscriptions = get_active_subscriptions()
             pairs = set()
 
-            # Получаем уникальные пары монет и типов торговли
+
             for pair in subscriptions:
                 pairs.add((pair[2], pair[3]))
 
@@ -199,41 +196,60 @@ def run_monitoring_cycle(bot):
                 ads = get_binance_ads(payload)
 
                 for item in ads:
-                    ad_id = item["adv"]["advNo"]
+                    ad_id = item.get("adv", {}).get("advNo", "неизвестен")
 
-                    if ad_id not in seen_ids:
-                        subscribers = get_subscriptions_by_trade(
-                            coin,
-                            trade_type,
-                        )
+                    try:
 
-                        for subscriber in subscribers:
-                            user_id = subscriber[1]
 
-                            message_text = format_trade_message(
-                                [item],
+                        if ad_id not in seen_ids:
+                            subscribers = get_subscriptions_by_trade(
                                 coin,
                                 trade_type,
                             )
 
-                            if message_text:
-                                add_notification(
-                                    user_id,
-                                    ad_id,
-                                    message_text,
+                            for subscriber in subscribers:
+                                user_id = subscriber[1]
+
+                                message_text = format_trade_message(
+                                    [item],
+                                    coin,
+                                    trade_type,
                                 )
 
-                        saved = save_seen_ad(
-                            ad_id,
+                                if message_text:
+                                    add_notification(
+                                        user_id,
+                                        ad_id,
+                                        message_text,
+                                    )
+
+                            saved = save_seen_ad(
+                                ad_id,
+                                coin,
+                                trade_type,
+                            )
+
+                            if saved:
+                                seen_ids.add(ad_id)
+                    except Exception:
+                        logging.exception(
+                            "Ошибка обработки объявления Binance: "
+                            "coin=%s, trade_type=%s, ad_id=%s",
                             coin,
                             trade_type,
+                            ad_id,
                         )
 
-                        if saved:
-                            seen_ids.add(ad_id)
-            recover_stuck_notifications()
-            # Отправляем накопленные уведомления
-            send_pending_notifications(bot)
+            try:
+                recover_stuck_notifications()
+            except Exception:
+                logging.exception("Ошибка восстановления зависших уведомлений")
+
+
+            try:
+                send_pending_notifications(bot)
+            except Exception:
+                logging.exception("Ошибка отправки ожидающих уведомлений")
 
         except Exception:
             logging.exception("Ошибка цикла мониторинга")

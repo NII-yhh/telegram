@@ -2,7 +2,6 @@ from contextlib import contextmanager
 import sqlite3
 from enum import nonmember
 from os.path import curdir
-import logging
 from config import DB_PATH
 
 

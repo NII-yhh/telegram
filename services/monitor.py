@@ -196,11 +196,15 @@ def run_monitoring_cycle(bot):
                 ads = get_binance_ads(payload)
 
                 for item in ads:
+                    if not isinstance(item, dict):
+                        logging.warning("Пропущено объявление Binance: неверный тип item")
+                        continue
+
+                    if not isinstance(item.get("adv"), dict):
+                        logging.warning("Пропущено объявление Binance: неверный тип item")
+                        continue
                     ad_id = item.get("adv", {}).get("advNo", "неизвестен")
-
                     try:
-
-
                         if ad_id not in seen_ids:
                             subscribers = get_subscriptions_by_trade(
                                 coin,

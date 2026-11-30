@@ -1,3 +1,4 @@
+import logging
 from contextlib import contextmanager
 import sqlite3
 from enum import nonmember

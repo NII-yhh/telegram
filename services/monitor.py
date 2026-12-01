@@ -203,7 +203,7 @@ def run_monitoring_cycle(bot):
                     if not isinstance(item.get("adv"), dict):
                         logging.warning("Пропущено объявление Binance: неверный тип adv")
                         continue
-                    ad_id = item.get("adv", {}).get("advNo", "неизвестен")
+                    ad_id = item.get("adv", {}).get("advNo")
                     if not isinstance(ad_id, str) or not ad_id.strip():
                         logging.warning("Пропущено объявление Binance: некорректный advNo")
                         continue

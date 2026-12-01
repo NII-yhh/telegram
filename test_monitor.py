@@ -58,6 +58,7 @@ def test_invalid_binance_item():
         patch("services.monitor.get_binance_ads") as mock_binance,
         patch("services.monitor.get_seen_ads") as mock_seen,
         patch("services.monitor.add_notification") as mock_add,
+
     ):
         # Здесь будут настройки Mock и запуск теста
         mock_sleep.side_effect = KeyboardInterrupt
@@ -76,9 +77,231 @@ def test_invalid_binance_item():
         mock_add.assert_not_called()
         mock_binance.assert_called_once()
 
-    def test_invalid_adv_type():
-        pass
+def test_invalid_adv_type():
+    with (patch("services.monitor.time.sleep") as mock_sleep,
+          patch("services.monitor.get_active_subscriptions") as mock_subscriptions,
+          patch("services.monitor.get_binance_ads") as mock_binance,
+          patch("services.monitor.get_seen_ads") as mock_seen,
+          patch("services.monitor.add_notification") as mock_add,):
+        mock_sleep.side_effect = KeyboardInterrupt
+        mock_subscriptions.return_value = [
+            (1, 123456, "BTC", "BUY", 1)
+        ]
+        mock_binance.return_value = [
+            {"adv": "неправильные данные"}
+        ]
+        mock_sleep.side_effect = KeyboardInterrupt
+        mock_subscriptions.return_value = [
+            (1, 123456, "BTC", "BUY", 1)
+        ]
+        mock_seen.return_value = set()
+        mock_binance.return_value = [
+            {"adv": "неправильные данные"}
+        ]
+        try:
+            run_monitoring_cycle(bot=None)
+        except KeyboardInterrupt:
+            pass
+        mock_add.assert_not_called()
+        mock_binance.assert_called_once()
 
+def test_missing_adv_no():
+    with(
+        patch("services.monitor.time.sleep") as mock_sleep,
+        patch("services.monitor.get_active_subscriptions") as mock_subscriptions,
+        patch("services.monitor.get_binance_ads") as mock_binance,
+        patch("services.monitor.get_seen_ads") as mock_seen,
+        patch("services.monitor.add_notification") as mock_add,
+        patch("services.monitor.get_subscriptions_by_trade") as mock_subscribers,
+        patch("services.monitor.format_trade_message") as mock_format,
+        patch("services.monitor.save_seen_ad") as mock_save, ):
+        mock_sleep.side_effect = KeyboardInterrupt
+
+        mock_subscriptions.return_value = [
+            (1, 123456, "BTC", "BUY", 1)
+        ]
+
+        mock_seen.return_value = set()
+
+        mock_binance.return_value = [
+            {"adv": {}}
+        ]
+
+        mock_subscribers.return_value = [
+            (1, 123456, "BTC", "BUY", 1)
+        ]
+
+        mock_format.return_value = "Тестовое уведомление"
+        mock_save.return_value = True
+        try:
+            run_monitoring_cycle(bot=None)
+        except KeyboardInterrupt:
+            pass
+        mock_add.assert_not_called()
+        mock_binance.assert_called_once()
+
+def test_empty_adv_no():
+    with(
+        patch("services.monitor.time.sleep") as mock_sleep,
+        patch("services.monitor.get_active_subscriptions") as mock_subscriptions,
+        patch("services.monitor.get_binance_ads") as mock_binance,
+        patch("services.monitor.get_seen_ads") as mock_seen,
+        patch("services.monitor.add_notification") as mock_add,
+        patch("services.monitor.get_subscriptions_by_trade") as mock_subscribers,
+        patch("services.monitor.format_trade_message") as mock_format,
+        patch("services.monitor.save_seen_ad") as mock_save, ):
+        mock_sleep.side_effect = KeyboardInterrupt
+
+        mock_subscriptions.return_value = [
+            (1, 123456, "BTC", "BUY", 1)
+        ]
+
+        mock_seen.return_value = set()
+
+        mock_binance.return_value = [
+            {"adv": {"advNo": ""}}
+        ]
+
+        mock_subscribers.return_value = [
+            (1, 123456, "BTC", "BUY", 1)
+        ]
+
+        mock_format.return_value = "Тестовое уведомление"
+        mock_save.return_value = True
+        try:
+            run_monitoring_cycle(bot=None)
+        except KeyboardInterrupt:
+            pass
+        mock_add.assert_not_called()
+        mock_binance.assert_called_once()
+def test_whitespace_adv_no():
+    with(
+        patch("services.monitor.time.sleep") as mock_sleep,
+        patch("services.monitor.get_active_subscriptions") as mock_subscriptions,
+        patch("services.monitor.get_binance_ads") as mock_binance,
+        patch("services.monitor.get_seen_ads") as mock_seen,
+        patch("services.monitor.add_notification") as mock_add,
+        patch("services.monitor.get_subscriptions_by_trade") as mock_subscribers,
+        patch("services.monitor.format_trade_message") as mock_format,
+        patch("services.monitor.save_seen_ad") as mock_save, ):
+        mock_sleep.side_effect = KeyboardInterrupt
+
+        mock_subscriptions.return_value = [
+            (1, 123456, "BTC", "BUY", 1)
+        ]
+
+        mock_seen.return_value = set()
+
+        mock_binance.return_value = [
+            {"adv": {"advNo": "   "}}
+        ]
+
+        mock_subscribers.return_value = [
+            (1, 123456, "BTC", "BUY", 1)
+        ]
+
+        mock_format.return_value = "Тестовое уведомление"
+        mock_save.return_value = True
+        try:
+            run_monitoring_cycle(bot=None)
+        except KeyboardInterrupt:
+            pass
+        mock_add.assert_not_called()
+        mock_binance.assert_called_once()
+def test_invalid_adv_no_type():
+    with(
+        patch("services.monitor.time.sleep") as mock_sleep,
+        patch("services.monitor.get_active_subscriptions") as mock_subscriptions,
+        patch("services.monitor.get_binance_ads") as mock_binance,
+        patch("services.monitor.get_seen_ads") as mock_seen,
+        patch("services.monitor.add_notification") as mock_add,
+        patch("services.monitor.get_subscriptions_by_trade") as mock_subscribers,
+        patch("services.monitor.format_trade_message") as mock_format,
+        patch("services.monitor.save_seen_ad") as mock_save, ):
+        mock_sleep.side_effect = KeyboardInterrupt
+
+        mock_subscriptions.return_value = [
+            (1, 123456, "BTC", "BUY", 1)
+        ]
+
+        mock_seen.return_value = set()
+
+        mock_binance.return_value = [
+            {"adv": {"advNo": 12345}}
+        ]
+
+        mock_subscribers.return_value = [
+            (1, 123456, "BTC", "BUY", 1)
+        ]
+
+        mock_format.return_value = "Тестовое уведомление"
+        mock_save.return_value = True
+        try:
+            run_monitoring_cycle(bot=None)
+        except KeyboardInterrupt:
+            pass
+        mock_add.assert_not_called()
+        mock_binance.assert_called_once()
+def test_skip_invalid_and_process_valid():
+    with(
+        patch("services.monitor.time.sleep") as mock_sleep,
+        patch("services.monitor.get_active_subscriptions") as mock_subscriptions,
+        patch("services.monitor.get_binance_ads") as mock_binance,
+        patch("services.monitor.get_seen_ads") as mock_seen,
+        patch("services.monitor.add_notification") as mock_add,
+        patch("services.monitor.get_subscriptions_by_trade") as mock_subscribers,
+        patch("services.monitor.format_trade_message") as mock_format,
+        patch("services.monitor.save_seen_ad") as mock_save, ):
+        mock_sleep.side_effect = KeyboardInterrupt
+
+        mock_subscriptions.return_value = [
+            (1, 123456, "BTC", "BUY", 1)
+        ]
+
+        mock_seen.return_value = set()
+
+        mock_binance.return_value = [
+    {"adv": {}},
+    {"adv": {"advNo": "TEST_AD_002"}},
+    {"adv": {"advNo": "TEST_AD_003"}}
+]
+
+        mock_subscribers.return_value = [
+            (1, 123456, "BTC", "BUY", 1)
+        ]
+
+        mock_format.return_value = "Тестовое уведомление"
+        mock_save.return_value = True
+        try:
+            run_monitoring_cycle(bot=None)
+        except KeyboardInterrupt:
+            pass
+        mock_add.assert_any_call(
+            123456,
+            "TEST_AD_002",
+            "Тестовое уведомление"
+        )
+
+        mock_add.assert_any_call(
+            123456,
+            "TEST_AD_003",
+            "Тестовое уведомление"
+        )
+
+        assert mock_add.call_count == 2
+        mock_save.assert_any_call(
+            "TEST_AD_002",
+            "BTC",
+            "BUY"
+        )
+
+        mock_save.assert_any_call(
+            "TEST_AD_003",
+            "BTC",
+            "BUY"
+        )
+
+        assert mock_save.call_count == 2
 
 
 

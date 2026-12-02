@@ -1,10 +1,17 @@
 from keyboards.user_keyboards import (
     get_coins_keyboard,
     get_trade_keyboard,
+    get_subscriptions_keyboard,
     COINS
+)
+
+from database import (
+get_user_subscriptions,
 )
 from pathlib import Path
 PHOTO_PATH = Path(__file__).resolve().parent.parent / "photo.png"
+
+
 
 def register_user_handlers(bot):
     @bot.message_handler(commands=["start"])
@@ -65,3 +72,20 @@ def register_user_handlers(bot):
             call.message.message_id,
             reply_markup=keyboard
         )
+    @bot.message_handler(commands=["subscriptions"])
+    def subscriptions_command(message):
+        user = message.from_user.id
+        subscriptions = get_user_subscriptions(user)
+
+        if subscriptions:
+            keyboard = get_subscriptions_keyboard(subscriptions)
+            bot.send_message(message.chat.id, text = f"Твои подписки", reply_markup=keyboard)
+        else:
+            bot.send_message(
+                message.chat.id,
+                text="У тебя пока нет подписок. Выбери криптовалюту и направление торговли, чтобы создать первую."
+            )
+
+
+
+

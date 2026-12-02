@@ -1,4 +1,4 @@
-
+import database
 from telebot import types
 
 
@@ -45,3 +45,23 @@ def get_trade_keyboard(coin):
     keyboard.add(buy_button, sell_button)
 
     return keyboard
+def get_subscriptions_keyboard(subscriptions):
+    keyboard = types.InlineKeyboardMarkup(row_width=1)
+    buttons = []
+    for subscription in subscriptions:
+        subscription_id = str(subscription[0])
+        coin = subscription[2]
+        trade_type = subscription[3]
+        is_active = subscription[4]
+
+        if is_active == 1:
+            button_text = f"Подписка  {coin}/{trade_type} активна "
+        else:
+            button_text = f"Подписка  {coin}/{trade_type} неактивна "
+        button = types.InlineKeyboardButton(text=button_text, callback_data=f"subscription:toggle:{subscription_id}")
+        buttons.append(button)
+    if buttons:
+        keyboard.add(*buttons)
+
+    return keyboard
+

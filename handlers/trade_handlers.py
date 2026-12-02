@@ -1,16 +1,27 @@
 
+from telebot import types
 import logging
 import requests
 
 from keyboards.user_keyboards import COINS
 
-from database import (
-    get_user_settings,
-    create_subscription,
-)
+from database import get_user_settings
 
 from services.trade import load_trade_ads
 from services.ads import format_trade_message
+
+
+def get_subscribe_keyboard(coin, trade_type):
+    keyboard = types.InlineKeyboardMarkup()
+
+    button = types.InlineKeyboardButton(
+        text=f"🔔 Подписаться на {coin}/{trade_type}",
+        callback_data=f"subscribe:{coin}:{trade_type}"
+    )
+
+    keyboard.add(button)
+
+    return keyboard
 
 
 def register_trade_handlers(bot):
@@ -37,9 +48,6 @@ def register_trade_handlers(bot):
                 raise ValueError("Неизвестное направление торговли")
 
             user_id = call.from_user.id
-
-            # Создаём подписку или активируем существующую
-            create_subscription(user_id, coin, trade_type)
 
             # Получаем настройки пользователя
             settings = get_user_settings(user_id)
@@ -69,9 +77,14 @@ def register_trade_handlers(bot):
                 )
                 return
 
+            # Создаём клавиатуру подписки
+            keyboard = get_subscribe_keyboard(coin, trade_type)
+
+            # Отправляем объявления с кнопкой подписки
             bot.send_message(
                 call.message.chat.id,
-                result
+                result,
+                reply_markup=keyboard
             )
 
         except requests.RequestException:

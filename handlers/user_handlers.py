@@ -1,4 +1,5 @@
 
+import logging
 from pathlib import Path
 
 from keyboards.user_keyboards import (
@@ -12,6 +13,7 @@ from database import (
     get_user_subscriptions,
     activate_subscription_by_id,
     deactivate_subscription_by_id,
+    create_subscription,
 )
 
 
@@ -48,22 +50,134 @@ def register_user_handlers(bot):
 
 🚀 Меньше ручного поиска — больше удобства при анализе P2P-рынка!
 
-"""
-                    "Выбери криптовалюту:"
+Выбери криптовалюту:"""
                 ),
                 reply_markup=keyboard
             )
 
+    # Подписка на выбранную торговую пару
+    @bot.callback_query_handler(
+        func=lambda call: call.data.startswith("subscribe:")
+    )
+    def subscribe_callback(call):
+
+        try:
+            parts = call.data.split(":")
+
+            if len(parts) != 3:
+                bot.answer_callback_query(
+                    call.id,
+                    "Некорректный запрос",
+                    show_alert=True
+                )
+                return
+
+            action, coin, trade_type = parts
+
+            if action != "subscribe":
+                bot.answer_callback_query(
+                    call.id,
+                    "Некорректное действие",
+                    show_alert=True
+                )
+                return
+
+            if coin not in COINS:
+                bot.answer_callback_query(
+                    call.id,
+                    "Неизвестная криптовалюта",
+                    show_alert=True
+                )
+                return
+
+            if trade_type not in ("BUY", "SELL"):
+                bot.answer_callback_query(
+                    call.id,
+                    "Неизвестное направление торговли",
+                    show_alert=True
+                )
+                return
+
+            user_id = call.from_user.id
+
+            subscriptions = get_user_subscriptions(user_id)
+
+            # Ищем существующую подписку
+            for subscription in subscriptions:
+
+                if subscription[2] == coin and subscription[3] == trade_type:
+
+                    # Проверяем, активна ли подписка
+                    if subscription[4] == 1:
+                        bot.answer_callback_query(
+                            call.id,
+                            "Ты уже подписан на эту пару",
+                            show_alert=True
+                        )
+                        return
+
+                    # Повторно активируем подписку
+                    activated = activate_subscription_by_id(
+                        subscription[0],
+                        user_id
+                    )
+
+                    if activated:
+                        bot.answer_callback_query(
+                            call.id,
+                            f"Подписка на {coin}/{trade_type} успешно активирована!"
+                        )
+                    else:
+                        bot.answer_callback_query(
+                            call.id,
+                            "Не удалось активировать подписку.",
+                            show_alert=True
+                        )
+
+                    return
+
+            # Если существующая подписка не найдена,
+            # создаём новую
+            created = create_subscription(
+                user_id,
+                coin,
+                trade_type
+            )
+
+            if created:
+                bot.answer_callback_query(
+                    call.id,
+                    f"Ты успешно подписался на {coin}/{trade_type}!"
+                )
+            else:
+                bot.answer_callback_query(
+                    call.id,
+                    "Не удалось создать подписку.",
+                    show_alert=True
+                )
+
+        except Exception:
+            logging.exception("Ошибка создания подписки")
+
+            bot.answer_callback_query(
+                call.id,
+                "Произошла ошибка при оформлении подписки.",
+                show_alert=True
+            )
+
+    # Выбор криптовалюты
     @bot.callback_query_handler(
         func=lambda call: call.data.startswith("coin:")
     )
     def coin_callback(call):
+
         parts = call.data.split(":")
 
         if len(parts) != 2:
             bot.answer_callback_query(
                 call.id,
-                "Некорректный запрос"
+                "Некорректный запрос",
+                show_alert=True
             )
             return
 
@@ -72,7 +186,8 @@ def register_user_handlers(bot):
         if coin not in COINS:
             bot.answer_callback_query(
                 call.id,
-                "Неизвестная криптовалюта"
+                "Неизвестная криптовалюта",
+                show_alert=True
             )
             return
 
@@ -90,8 +205,10 @@ def register_user_handlers(bot):
             reply_markup=keyboard
         )
 
+    # Просмотр подписок
     @bot.message_handler(commands=["subscriptions"])
     def subscriptions_command(message):
+
         user_id = message.from_user.id
         subscriptions = get_user_subscriptions(user_id)
 
@@ -113,6 +230,7 @@ def register_user_handlers(bot):
                 )
             )
 
+    # Активация и деактивация подписок
     @bot.callback_query_handler(
         func=lambda call: call.data.startswith("subscription:toggle:")
     )
@@ -129,9 +247,9 @@ def register_user_handlers(bot):
 
             subscriptions = get_user_subscriptions(user_id)
 
-            # Ищем подписку среди подписок этого пользователя
             target_subscription = None
 
+            # Ищем подписку среди подписок пользователя
             for subscription in subscriptions:
                 if subscription[0] == subscription_id:
                     target_subscription = subscription
@@ -168,10 +286,8 @@ def register_user_handlers(bot):
             # Получаем обновлённый список
             subscriptions = get_user_subscriptions(user_id)
 
-            # Создаём обновлённую клавиатуру
             keyboard = get_subscriptions_keyboard(subscriptions)
 
-            # Обновляем кнопки в сообщении
             bot.edit_message_reply_markup(
                 chat_id=call.message.chat.id,
                 message_id=call.message.message_id,

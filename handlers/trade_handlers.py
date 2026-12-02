@@ -2,10 +2,15 @@
 import logging
 import requests
 
-from database import get_user_settings
+from keyboards.user_keyboards import COINS
+
+from database import (
+    get_user_settings,
+    create_subscription,
+)
+
 from services.trade import load_trade_ads
 from services.ads import format_trade_message
-from keyboards.user_keyboards import COINS
 
 
 def register_trade_handlers(bot):
@@ -32,6 +37,9 @@ def register_trade_handlers(bot):
                 raise ValueError("Неизвестное направление торговли")
 
             user_id = call.from_user.id
+
+            # Создаём подписку или активируем существующую
+            create_subscription(user_id, coin, trade_type)
 
             # Получаем настройки пользователя
             settings = get_user_settings(user_id)
@@ -61,7 +69,10 @@ def register_trade_handlers(bot):
                 )
                 return
 
-            bot.send_message(call.message.chat.id, result)
+            bot.send_message(
+                call.message.chat.id,
+                result
+            )
 
         except requests.RequestException:
             logging.exception("Ошибка запроса к Binance")

@@ -7,6 +7,8 @@ from keyboards.user_keyboards import (
 
 from database import (
 get_user_subscriptions,
+activate_subscription_by_id,
+deactivate_subscription_by_id,
 )
 from pathlib import Path
 PHOTO_PATH = Path(__file__).resolve().parent.parent / "photo.png"
@@ -44,6 +46,51 @@ def register_user_handlers(bot):
             "Выбери криптовалюту:"),
         reply_markup=keyboard
         )
+
+    @bot.callback_query_handler(func=lambda call: call.data.startswith("subscription:toggle:"))
+    def subscription_toggle_callback(call):
+        # Получаем ID подписки из callback_data
+        parts = call.data.split(":")
+        subscription_id = int(parts[2])
+
+        # Получаем ID пользователя
+        user_id = call.from_user.id
+
+        # Получаем подписки пользователя
+        subscriptions = get_user_subscriptions(user_id)
+
+        # Ищем нужную подписку
+        for subscription in subscriptions:
+            if subscription[0] == subscription_id:
+
+                # Если подписка активна — отключаем
+                if subscription[4] == 1:
+                    deactivate_subscription_by_id(subscription_id, user_id)
+
+                # Если неактивна — активируем
+                else:
+                    activate_subscription_by_id(subscription_id, user_id)
+
+                # Прекращаем перебор
+                break
+
+        # Повторно получаем обновлённый список подписок
+        subscriptions = get_user_subscriptions(user_id)
+
+        # Создаём новую клавиатуру
+        keyboard = get_subscriptions_keyboard(subscriptions)
+
+        # Обновляем клавиатуру в сообщении
+        bot.edit_message_reply_markup(
+            chat_id=call.message.chat.id,
+            message_id=call.message.message_id,
+            reply_markup=keyboard
+        )
+
+        # Убираем индикатор загрузки Telegram
+        bot.answer_callback_query(call.id)
+
+
     @bot.callback_query_handler(
         func=lambda call: call.data.startswith("coin:")
     )

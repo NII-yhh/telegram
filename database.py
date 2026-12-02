@@ -358,3 +358,23 @@ def save_min_amount_cny(user_id, min_amount_cny):
             """,
             (user_id, min_amount_cny)
         )
+def activate_subscription_by_id(subscription_id, user_id):
+    with get_connection() as connection:
+        cursor = connection.cursor()
+        cursor.execute("""update monitoring_subscriptions set is_active = 1
+        where subscription_id = ?
+        AND user_id = ?
+        AND is_active = 0
+        """, (subscription_id, user_id))
+
+        active = cursor.rowcount == 1
+    return active
+def deactivate_subscription_by_id(subscription_id, user_id):
+    with get_connection() as connection:
+        cursor = connection.cursor()
+        cursor.execute("""update monitoring_subscriptions set is_active = 0
+                       WHERE subscription_id = ?
+                       AND user_id = ?
+                        AND is_active = 1""", (subscription_id, user_id))
+        deactivated = cursor.rowcount == 1
+    return deactivated

@@ -31,6 +31,13 @@ def init_db():
                 min_amount_cny INTEGER DEFAULT 100
             )
         """)
+        cursor.execute("PRAGMA table_info(user_settings)")
+        columns = cursor.fetchall()
+        column_names = [column[1] for column in columns]
+        if "max_amount_cny" not in column_names:
+            cursor.execute("""ALTER TABLE user_settings
+             ADD COLUMN max_amount_cny INTEGER NOT NULL DEFAULT 5000000""")
+
         cursor.execute("""
         CREATE TABLE IF NOT EXISTS monitoring_subscriptions (
     subscription_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -78,6 +85,7 @@ def init_db():
                 ALTER TABLE notification_queue
                 ADD COLUMN processing_started_at TEXT
             """)
+
 
 
 def save_seen_ad(ad_id, coin, trade_type):
@@ -318,7 +326,7 @@ def get_user_settings(user_id):
         # Получаем настройки пользователя
         cursor.execute(
             """
-            SELECT min_finish_rate, min_amount_cny
+            SELECT min_finish_rate, min_amount_cny, max_amount_cny
             FROM user_settings
             WHERE user_id = ?
             """,
@@ -331,7 +339,8 @@ def get_user_settings(user_id):
 
         return {
             "min_finish_rate": settings[0],
-            "min_amount_cny": settings[1]
+            "min_amount_cny": settings[1],
+            "max_amount_cny": settings[2]
         }
 
 def save_min_finish_rate(user_id, min_finish_rate):
@@ -345,7 +354,17 @@ def save_min_finish_rate(user_id, min_finish_rate):
             """,
             (user_id, min_finish_rate)
         )
-
+def save_max_amount_cny(user_id, max_amount_cny):
+    with get_connection() as connection:
+        connection.execute(
+            """
+            INSERT INTO user_settings (user_id, max_amount_cny)
+            VALUES (?, ?)
+            ON CONFLICT(user_id)
+            DO UPDATE SET max_amount_cny = excluded.max_amount_cny
+            """,
+            (user_id, max_amount_cny)
+        )
 
 def save_min_amount_cny(user_id, min_amount_cny):
     with get_connection() as connection:

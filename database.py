@@ -36,7 +36,7 @@ def init_db():
         column_names = [column[1] for column in columns]
         if "max_amount_cny" not in column_names:
             cursor.execute("""ALTER TABLE user_settings
-             ADD COLUMN max_amount_cny INTEGER NOT NULL DEFAULT 5000000""")
+             ADD COLUMN max_amount_cny INTEGER NOT NULL DEFAULT 5000""")
 
         cursor.execute("""
         CREATE TABLE IF NOT EXISTS monitoring_subscriptions (

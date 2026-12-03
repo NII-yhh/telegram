@@ -42,7 +42,7 @@ def get_finish_rate(advertiser):
     )
 
 
-def filter_ads(ads, min_finish_rate, min_amount_cny, seen_ids):
+def filter_ads(ads, min_finish_rate, min_amount_cny,max_amount_cny, seen_ids):
     filtered_ads = []
 
     for item in ads:
@@ -65,6 +65,9 @@ def filter_ads(ads, min_finish_rate, min_amount_cny, seen_ids):
             min_single_amount = float(
                 ad.get("minSingleTransAmount", 0)
             )
+            max_single_amount = float(
+                ad.get("maxSingleTransAmount", 0)
+            )
             available = float(
                 ad.get("surplusAmount", 0)
             )
@@ -77,7 +80,10 @@ def filter_ads(ads, min_finish_rate, min_amount_cny, seen_ids):
         if finish_rate < min_finish_rate:
             continue
 
-        if min_single_amount < min_amount_cny:
+        if min_single_amount > max_amount_cny:
+            continue
+
+        if max_single_amount < min_amount_cny:
             continue
 
         if available < 1:

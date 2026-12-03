@@ -8,6 +8,7 @@ def load_trade_ads(
     trade_type,
     min_finish_rate,
     min_amount_cny,
+    max_amount_cny,
     limit=10,
     max_pages=10
 ):
@@ -39,6 +40,7 @@ def load_trade_ads(
             ads,
             min_finish_rate,
             min_amount_cny,
+            max_amount_cny,
             seen_ids
         )
 

@@ -54,13 +54,15 @@ def register_trade_handlers(bot):
 
             min_finish_rate = settings["min_finish_rate"]
             min_amount_cny = settings["min_amount_cny"]
+            max_amount_cny = settings["max_amount_cny"]
 
             # Загружаем объявления
             all_ads = load_trade_ads(
                 coin,
                 trade_type,
                 min_finish_rate,
-                min_amount_cny
+                min_amount_cny,
+                max_amount_cny,
             )
 
             # Формируем сообщение

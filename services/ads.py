@@ -1,3 +1,4 @@
+
 def convert_rate(rate):
     try:
         finish_rate = float(rate)
@@ -97,6 +98,9 @@ def format_ads(ads, coin):
     ad_lines = []
 
     for item in ads:
+        if not isinstance(item, dict):
+            continue
+
         ad = item.get("adv", {})
         advertiser = item.get("advertiser", {})
 
@@ -105,6 +109,16 @@ def format_ads(ads, coin):
 
         if not isinstance(advertiser, dict):
             advertiser = {}
+
+        # Получаем уникальный номер объявления
+        ad_id = ad.get("advNo")
+
+        if not ad_id:
+            continue
+
+
+        # Формируем ссылку на объявление Binance
+        ad_url = f"https://c2c.binance.com/en/adv?code={ad_id}"
 
         price = get_ad_price(item)
 
@@ -129,10 +143,12 @@ def format_ads(ads, coin):
             f"Контрагент: {nickname}\n"
             f"Лимиты: {min_amount}–{max_amount} CNY\n"
             f"Доступно: {available} {coin}\n"
-            f"Завершение сделок: {finish_rate:.1f}%"
+            f"Завершение сделок: {finish_rate:.1f}%\n"
+            f"🔗 Объявление: {ad_url}"
         )
 
     return ad_lines
+
 
 def format_trade_message(ads, coin, trade_type):
     ad_lines = format_ads(ads, coin)

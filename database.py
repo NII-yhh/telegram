@@ -85,7 +85,10 @@ def init_db():
                 ALTER TABLE notification_queue
                 ADD COLUMN processing_started_at TEXT
             """)
+        cursor.execute("""  CREATE TABLE IF NOT EXISTS notification_history (id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,
+        ad_id TEXT NOT NULL,message_text TEXT NOT NULL,sent_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 
+    )""")
 
 
 def save_seen_ad(ad_id, coin, trade_type):
@@ -160,15 +163,28 @@ def release_notification(notification_id):
 def mark_notification_sent(notification_id):
     with get_connection() as connection:
         cursor = connection.cursor()
+
         cursor.execute("""
             UPDATE notification_queue
             SET is_sent = 1,
                 is_processing = 0,
                 processing_started_at = NULL
             WHERE id = ?
+            and is_sent = 0
+            RETURNING user_id, ad_id, message_text
         """, (notification_id,))
 
-    return cursor.rowcount == 1
+        row = cursor.fetchone()
+
+        if row is None:
+            return False
+
+        cursor.execute("""
+            INSERT INTO notification_history (user_id, ad_id, message_text)
+            VALUES (?, ?, ?)
+        """, (row[0], row[1], row[2]))
+
+    return True
 def mark_notification_failed(notification_id):
     with get_connection() as connection:
         cursor = connection.cursor()
@@ -397,3 +413,19 @@ def deactivate_subscription_by_id(subscription_id, user_id):
                         AND is_active = 1""", (subscription_id, user_id))
         deactivated = cursor.rowcount == 1
     return deactivated
+
+def get_notification_history(user_id):
+    with get_connection() as connection:
+        cursor = connection.cursor()
+
+        cursor.execute("""
+            SELECT ad_id, message_text, sent_at
+            FROM notification_history
+            WHERE user_id = ?
+            ORDER BY sent_at DESC
+            LIMIT 10
+        """, (user_id,))
+
+        rows = cursor.fetchall()
+
+    return rows

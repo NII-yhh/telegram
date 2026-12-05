@@ -14,6 +14,7 @@ from database import (
     activate_subscription_by_id,
     deactivate_subscription_by_id,
     create_subscription,
+    get_notification_history,
 )
 
 
@@ -21,6 +22,9 @@ PHOTO_PATH = Path(__file__).resolve().parent.parent / "photo.png"
 
 
 def register_user_handlers(bot):
+    @bot.message_handler(commands=["history"])
+    def history_command(message):
+        user_id = message.from_user.id
 
     @bot.message_handler(commands=["start"])
     def start_command(message):

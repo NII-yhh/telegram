@@ -44,37 +44,35 @@ def register_user_handlers(bot):
         keyboard = get_coins_keyboard()
 
         with open(PHOTO_PATH, "rb") as photo:
-            with open(PHOTO_PATH, "rb") as photo:
-                bot.send_photo(
-                    message.chat.id,
-                    photo,
-                    caption=(
-                        "👋💱 P2P Tracker — мониторинг P2P-ордеров\n\n"
-                        "Бот для поиска и анализа P2P-предложений "
-                        "по криптовалютам за китайские юани (CNY).\n\n"
-                        "🚀 Меньше ручного поиска — больше удобства!"
-                    )
-                ),
-                bot.send_message(
-                    message.chat.id,
-                    """📚 ДОСТУПНЫЕ КОМАНДЫ:
-
-                /start — запуск бота и главное меню
-                /settings — настройка фильтров
-                /subscriptions — управление подписками
-                /history — история уведомлений
-
-                📌 Как пользоваться:
-                1. Выбери криптовалюту.
-                2. Выбери направление BUY или SELL.
-                3. Изучи доступные объявления.
-                4. Подпишись на интересующую пару.
-
-                Выбери криптовалюту:""",
-                    reply_markup=keyboard
+            bot.send_photo(
+                message.chat.id,
+                photo,
+                caption=(
+                    "👋💱 P2P Tracker — мониторинг P2P-ордеров\n\n"
+                    "Бот для поиска и анализа P2P-предложений "
+                    "по криптовалютам за китайские юани (CNY).\n\n"
+                    "🚀 Меньше ручного поиска — больше удобства!"
                 )
-                reply_markup=keyboard
+            )
 
+        bot.send_message(
+            message.chat.id,
+            """📚 ДОСТУПНЫЕ КОМАНДЫ:
+
+    /start — запуск бота и главное меню
+    /settings — настройка фильтров
+    /subscriptions — управление подписками
+    /history — история уведомлений
+
+    📌 Как пользоваться:
+    1. Выбери криптовалюту.
+    2. Выбери направление BUY или SELL.
+    3. Изучи доступные объявления.
+    4. Подпишись на интересующую пару.
+
+    Выбери криптовалюту:""",
+            reply_markup=keyboard
+        )
 
     # Подписка на выбранную торговую пару
     @bot.callback_query_handler(

@@ -25,6 +25,19 @@ def register_user_handlers(bot):
     @bot.message_handler(commands=["history"])
     def history_command(message):
         user_id = message.from_user.id
+        history = get_notification_history(user_id)
+        if not history:
+            bot.send_message(message.chat.id,"История уведомлений пока пуста")
+            return
+        text = "📜 История последних уведомлений:\n\n"
+        for user in history:
+            ad_id = user[0]
+            message_text = user[1]
+            sent_at = user[2]
+            text += f"🆔 Объявление: {ad_id}\n"
+            text += f"📩 Сообщение: {message_text}\n"
+            text += f"🕒 Дата: {sent_at}\n\n"
+        bot.send_message(message.chat.id, text)
 
     @bot.message_handler(commands=["start"])
     def start_command(message):

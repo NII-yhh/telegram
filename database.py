@@ -85,10 +85,33 @@ def init_db():
                 ALTER TABLE notification_queue
                 ADD COLUMN processing_started_at TEXT
             """)
+        if  "coin" not in column_names:
+            cursor.execute("""ALTER TABLE notification_queue
+            ADD COLUMN coin TEXT""")
+        if "trade_type" not in column_names:
+            cursor.execute("""ALTER TABLE notification_queue
+           ADD COLUMN  trade_type TEXT""")
+
+
         cursor.execute("""  CREATE TABLE IF NOT EXISTS notification_history (id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,
         ad_id TEXT NOT NULL,message_text TEXT NOT NULL,sent_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 
     )""")
+        cursor.execute("PRAGMA table_info(notification_history)")
+        columns = cursor.fetchall()
+        column_names = [column[1] for column in columns]
+        if "coin" not in column_names:
+            cursor.execute("""
+                       ALTER TABLE notification_history
+                       ADD COLUMN coin TEXT
+                   """)
+
+        if "trade_type" not in column_names:
+            cursor.execute("""
+                       ALTER TABLE notification_history
+                       ADD COLUMN trade_type TEXT
+                   """)
+
 
 
 def save_seen_ad(ad_id, coin, trade_type):
@@ -171,8 +194,8 @@ def mark_notification_sent(notification_id):
                 processing_started_at = NULL
             WHERE id = ?
             and is_sent = 0
-            RETURNING user_id, ad_id, message_text
-        """, (notification_id,))
+            RETURNING user_id, ad_id, message_text, coin, trade_type""",
+        (notification_id,))
 
         row = cursor.fetchone()
 
@@ -180,9 +203,9 @@ def mark_notification_sent(notification_id):
             return False
 
         cursor.execute("""
-            INSERT INTO notification_history (user_id, ad_id, message_text)
-            VALUES (?, ?, ?)
-        """, (row[0], row[1], row[2]))
+            INSERT INTO notification_history (user_id, ad_id, message_text,coin, trade_type)
+            VALUES (?, ?, ?,?,?)
+        """, (row[0], row[1], row[2], row[3], row[4]))
 
     return True
 def mark_notification_failed(notification_id):

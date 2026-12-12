@@ -15,6 +15,7 @@ from database import (
     deactivate_subscription_by_id,
     create_subscription,
     get_notification_history,
+    get_notification_stats,
 )
 
 
@@ -37,6 +38,18 @@ def register_user_handlers(bot):
             text += f"🆔 Объявление: {ad_id}\n"
             text += f"📩 Сообщение: {message_text}\n"
             text += f"🕒 Дата: {sent_at}\n\n"
+        bot.send_message(message.chat.id, text)
+
+    @bot.message_handler(commands=["stats"])
+    def stats_command(message):
+        user_id = message.from_user.id
+        stats = get_notification_stats(user_id)
+        text = (f"📊 Твоя статистика P2P Tracker\n\n"
+                f"📩 Всего отправлено: {stats['total_sent']}\n"
+                f"🕒 За последние 24 часа: {stats['sent_last_24h']}\n"
+                f"❌ Неудачных отправок: {stats['failed']}\n"
+                f"🔔 Активных подписок: {stats['active_subscriptions']}\n"
+                )
         bot.send_message(message.chat.id, text)
 
     @bot.message_handler(commands=["start"])
@@ -63,6 +76,7 @@ def register_user_handlers(bot):
             /settings — настройка фильтров
             /subscriptions — управление подписками
             /history — история уведомлений
+            /stats — персональная статистика
 
             📌 Как пользоваться:
             1. Выбери криптовалюту.

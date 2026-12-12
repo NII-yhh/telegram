@@ -429,3 +429,38 @@ def get_notification_history(user_id):
         rows = cursor.fetchall()
 
     return rows
+def get_notification_stats(user_id):
+    with get_connection() as connection:
+        cursor = connection.cursor()
+        cursor.execute("""SELECT COUNT(*) FROM notification_history
+        WHERE user_id = ?
+        """, (user_id,))
+        total = cursor.fetchone()[0]
+        cursor.execute("""
+            SELECT COUNT(*)
+            FROM notification_history
+            WHERE user_id = ?
+            AND sent_at >= datetime('now', '-24 hours')
+        """, (user_id,))
+        sent_last_24h = cursor.fetchone()[0]
+
+        cursor.execute("""
+            SELECT COUNT(*)
+            FROM notification_queue
+            WHERE is_failed = 1
+             AND user_id = ?
+            """, (user_id,))
+
+        failed = cursor.fetchone()[0]
+        cursor.execute("""SELECT COUNT(*)
+FROM monitoring_subscriptions
+WHERE user_id = ?
+AND is_active = 1""", (user_id,))
+        active_subscriptions = cursor.fetchone()[0]
+
+        return {
+            "total_sent": total,
+            "sent_last_24h": sent_last_24h,
+            "failed": failed,
+            "active_subscriptions": active_subscriptions
+        }

@@ -142,15 +142,15 @@ DO UPDATE SET is_active = 1
         activated = cursor.rowcount == 1
 
     return activated
-def add_notification(user_id, ad_id, message_text):
+def add_notification(user_id, ad_id, message_text, coin, trade_type):
     with get_connection() as connection:
         cursor = connection.cursor()
         cursor.execute("""
-            INSERT INTO notification_queue (user_id, ad_id, message_text)
-            VALUES (?, ?, ?)
+            INSERT INTO notification_queue (user_id, ad_id, message_text, coin, trade_type)
+            VALUES (?, ?, ?,?,?)
             ON CONFLICT (user_id, ad_id)
             DO NOTHING
-        """, (user_id, ad_id, message_text))
+        """, (user_id, ad_id, message_text, coin, trade_type))
 
     return cursor.rowcount == 1
 def get_pending_notifications():
@@ -487,3 +487,14 @@ AND is_active = 1""", (user_id,))
             "failed": failed,
             "active_subscriptions": active_subscriptions
         }
+def get_notification_stats_by_coin(user_id):
+    with get_connection() as connection:
+        cursor = connection.cursor()
+        cursor.execute("""SELECT coin, COUNT(*)
+FROM notification_history
+WHERE user_id = ?
+AND coin IS NOT NULL
+GROUP BY coin
+ORDER BY COUNT(*) DESC""", (user_id,))
+        rows = cursor.fetchall()
+        return rows

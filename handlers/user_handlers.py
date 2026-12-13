@@ -16,6 +16,7 @@ from database import (
     create_subscription,
     get_notification_history,
     get_notification_stats,
+    get_notification_stats_by_coin,
 )
 
 
@@ -44,12 +45,23 @@ def register_user_handlers(bot):
     def stats_command(message):
         user_id = message.from_user.id
         stats = get_notification_stats(user_id)
+        coin_stats = get_notification_stats_by_coin(user_id)
+        coin_lines = []
+        for coin, count in coin_stats:
+            coin_lines.append(f"{coin} — {count}")
+
+        coin_text = "\n".join(coin_lines)
+        if not coin_text:
+            coin_text = "Пока нет данных"
         text = (f"📊 Твоя статистика P2P Tracker\n\n"
                 f"📩 Всего отправлено: {stats['total_sent']}\n"
                 f"🕒 За последние 24 часа: {stats['sent_last_24h']}\n"
                 f"❌ Неудачных отправок: {stats['failed']}\n"
                 f"🔔 Активных подписок: {stats['active_subscriptions']}\n"
+                f"\n🪙 Статистика по монетам:\n{coin_text}\n"
                 )
+
+
         bot.send_message(message.chat.id, text)
 
     @bot.message_handler(commands=["start"])

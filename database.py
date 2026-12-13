@@ -498,3 +498,15 @@ GROUP BY coin
 ORDER BY COUNT(*) DESC""", (user_id,))
         rows = cursor.fetchall()
         return rows
+def get_notification_stats_by_trade(user_id):
+    with get_connection() as connection:
+        cursor = connection.cursor()
+        cursor.execute("""
+            SELECT trade_type, COUNT(*)
+            FROM notification_history
+            WHERE user_id = ?
+            AND trade_type IS NOT NULL
+            GROUP BY trade_type
+        """, (user_id,))
+        rows = cursor.fetchall()
+        return rows

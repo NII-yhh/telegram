@@ -1,4 +1,5 @@
 
+
 import logging
 from pathlib import Path
 
@@ -17,6 +18,7 @@ from database import (
     get_notification_history,
     get_notification_stats,
     get_notification_stats_by_coin,
+    get_notification_stats_by_trade,
 )
 
 
@@ -24,46 +26,34 @@ PHOTO_PATH = Path(__file__).resolve().parent.parent / "photo.png"
 
 
 def register_user_handlers(bot):
+
+    # История уведомлений
     @bot.message_handler(commands=["history"])
     def history_command(message):
         user_id = message.from_user.id
         history = get_notification_history(user_id)
+
         if not history:
-            bot.send_message(message.chat.id,"История уведомлений пока пуста")
+            bot.send_message(
+                message.chat.id,
+                "История уведомлений пока пуста."
+            )
             return
+
         text = "📜 История последних уведомлений:\n\n"
+
         for user in history:
             ad_id = user[0]
             message_text = user[1]
             sent_at = user[2]
+
             text += f"🆔 Объявление: {ad_id}\n"
             text += f"📩 Сообщение: {message_text}\n"
             text += f"🕒 Дата: {sent_at}\n\n"
-        bot.send_message(message.chat.id, text)
-
-    @bot.message_handler(commands=["stats"])
-    def stats_command(message):
-        user_id = message.from_user.id
-        stats = get_notification_stats(user_id)
-        coin_stats = get_notification_stats_by_coin(user_id)
-        coin_lines = []
-        for coin, count in coin_stats:
-            coin_lines.append(f"{coin} — {count}")
-
-        coin_text = "\n".join(coin_lines)
-        if not coin_text:
-            coin_text = "Пока нет данных"
-        text = (f"📊 Твоя статистика P2P Tracker\n\n"
-                f"📩 Всего отправлено: {stats['total_sent']}\n"
-                f"🕒 За последние 24 часа: {stats['sent_last_24h']}\n"
-                f"❌ Неудачных отправок: {stats['failed']}\n"
-                f"🔔 Активных подписок: {stats['active_subscriptions']}\n"
-                f"\n🪙 Статистика по монетам:\n{coin_text}\n"
-                )
-
 
         bot.send_message(message.chat.id, text)
 
+    # Запуск бота
     @bot.message_handler(commands=["start"])
     def start_command(message):
         keyboard = get_coins_keyboard()
@@ -84,22 +74,66 @@ def register_user_handlers(bot):
             message.chat.id,
             """📚 ДОСТУПНЫЕ КОМАНДЫ:
 
-            /start — запуск бота и главное меню
-            /settings — настройка фильтров
-            /subscriptions — управление подписками
-            /history — история уведомлений
-            /stats — персональная статистика
+/start — запуск бота и главное меню
+/settings — настройка фильтров
+/subscriptions — управление подписками
+/history — история уведомлений
+/stats — персональная статистика
 
-            📌 Как пользоваться:
-            1. Выбери криптовалюту.
-            2. Выбери направление BUY или SELL.
-            3. Изучи доступные объявления.
-            4. Подпишись на интересующую пару.
+📌 Как пользоваться:
+1. Выбери криптовалюту.
+2. Выбери направление BUY или SELL.
+3. Изучи доступные объявления.
+4. Подпишись на интересующую пару.
 
-            Выбери криптовалюту:"""
-            ,
+Выбери криптовалюту:""",
             reply_markup=keyboard
         )
+
+    # Персональная статистика
+    @bot.message_handler(commands=["stats"])
+    def stats_command(message):
+        user_id = message.from_user.id
+
+        # Общая статистика
+        stats = get_notification_stats(user_id)
+
+        # Статистика по монетам
+        coin_stats = get_notification_stats_by_coin(user_id)
+        coin_lines = []
+
+        for coin, count in coin_stats:
+            coin_lines.append(f"{coin} — {count}")
+
+        coin_text = "\n".join(coin_lines)
+
+        if not coin_text:
+            coin_text = "Пока нет данных"
+
+        # Статистика по направлениям BUY/SELL
+        trade_stats = get_notification_stats_by_trade(user_id)
+        trade_lines = []
+
+        for trade, count in trade_stats:
+            trade_lines.append(f"{trade} — {count}")
+
+        trade_text = "\n".join(trade_lines)
+
+        if not trade_text:
+            trade_text = "Пока нет данных"
+
+        # Формирование сообщения
+        text = (
+            f"📊 Твоя статистика P2P Tracker\n\n"
+            f"📩 Всего отправлено: {stats['total_sent']}\n"
+            f"🕒 За последние 24 часа: {stats['sent_last_24h']}\n"
+            f"❌ Неудачных отправок: {stats['failed']}\n"
+            f"🔔 Активных подписок: {stats['active_subscriptions']}\n"
+            f"\n🪙 Статистика по монетам:\n{coin_text}\n"
+            f"\n🔄 Статистика по направлениям:\n{trade_text}\n"
+        )
+
+        bot.send_message(message.chat.id, text)
 
     # Подписка на выбранную торговую пару
     @bot.callback_query_handler(
@@ -145,7 +179,6 @@ def register_user_handlers(bot):
                 return
 
             user_id = call.from_user.id
-
             subscriptions = get_user_subscriptions(user_id)
 
             # Ищем существующую подписку
@@ -292,7 +325,6 @@ def register_user_handlers(bot):
             user_id = call.from_user.id
 
             subscriptions = get_user_subscriptions(user_id)
-
             target_subscription = None
 
             # Ищем подписку среди подписок пользователя
@@ -331,7 +363,6 @@ def register_user_handlers(bot):
 
             # Получаем обновлённый список
             subscriptions = get_user_subscriptions(user_id)
-
             keyboard = get_subscriptions_keyboard(subscriptions)
 
             bot.edit_message_reply_markup(

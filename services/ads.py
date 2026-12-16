@@ -1,10 +1,16 @@
 
+import math
+
+
 def convert_rate(rate):
     try:
         finish_rate = float(rate)
 
         if 0 <= finish_rate <= 1:
             finish_rate *= 100
+
+        if not math.isfinite(finish_rate):
+            return 0
 
         return finish_rate
 
@@ -24,7 +30,7 @@ def get_ad_price(item):
     try:
         price = float(ad.get("price", 0))
 
-        if price <= 0:
+        if not math.isfinite(price) or price <= 0:
             return 0
 
         return price
@@ -37,12 +43,10 @@ def get_finish_rate(advertiser):
     if not isinstance(advertiser, dict):
         return 0
 
-    return convert_rate(
-        advertiser.get("monthFinishRate", 0)
-    )
+    return convert_rate(advertiser.get("monthFinishRate", 0))
 
 
-def filter_ads(ads, min_finish_rate, min_amount_cny,max_amount_cny, seen_ids):
+def filter_ads(ads, min_finish_rate, min_amount_cny, max_amount_cny, seen_ids):
     filtered_ads = []
 
     for item in ads:
@@ -62,16 +66,19 @@ def filter_ads(ads, min_finish_rate, min_amount_cny,max_amount_cny, seen_ids):
         finish_rate = get_finish_rate(advertiser)
 
         try:
-            min_single_amount = float(
-                ad.get("minSingleTransAmount", 0)
-            )
-            max_single_amount = float(
-                ad.get("maxSingleTransAmount", 0)
-            )
-            available = float(
-                ad.get("surplusAmount", 0)
-            )
+            min_single_amount = float(ad.get("minSingleTransAmount", 0))
+            max_single_amount = float(ad.get("maxSingleTransAmount", 0))
+            available = float(ad.get("surplusAmount", 0))
         except (TypeError, ValueError):
+            continue
+
+        if any(
+            value < 0 or not math.isfinite(value)
+            for value in (min_single_amount, max_single_amount, available)
+        ):
+            continue
+
+        if min_single_amount > max_single_amount:
             continue
 
         if price <= 0:
@@ -91,7 +98,12 @@ def filter_ads(ads, min_finish_rate, min_amount_cny,max_amount_cny, seen_ids):
 
         ad_id = ad.get("advNo")
 
-        if not ad_id or ad_id in seen_ids:
+        if not ad_id:
+            continue
+
+        ad_id = str(ad_id)
+
+        if ad_id in seen_ids:
             continue
 
         seen_ids.add(ad_id)
@@ -116,14 +128,12 @@ def format_ads(ads, coin):
         if not isinstance(advertiser, dict):
             advertiser = {}
 
-        # Получаем уникальный номер объявления
         ad_id = ad.get("advNo")
 
         if not ad_id:
             continue
 
-
-        # Формируем ссылку на объявление Binance
+        ad_id = str(ad_id)
         ad_url = f"https://c2c.binance.com/en/adv?code={ad_id}"
 
         price = get_ad_price(item)
@@ -133,10 +143,14 @@ def format_ads(ads, coin):
 
         try:
             available = float(ad.get("surplusAmount", 0))
-        except (TypeError, ValueError):
+
+            if not math.isfinite(available) or available < 0:
+                continue
+
+        except (ValueError, TypeError):
             continue
 
-        nickname = advertiser.get("nickName", "Не указан")
+        nickname = advertiser.get("nickName") or "Не указан"
         finish_rate = get_finish_rate(advertiser)
 
         min_amount = ad.get("minSingleTransAmount", "?")
@@ -157,6 +171,9 @@ def format_ads(ads, coin):
 
 
 def format_trade_message(ads, coin, trade_type):
+    if trade_type not in ("BUY", "SELL"):
+        raise ValueError("Некорректное направление сделки")
+
     ad_lines = format_ads(ads, coin)
 
     if not ad_lines:

@@ -1,8 +1,7 @@
 import logging
 from contextlib import contextmanager
 import sqlite3
-from enum import nonmember
-from os.path import curdir
+
 from config import DB_PATH
 
 
@@ -111,6 +110,12 @@ def init_db():
                        ALTER TABLE notification_history
                        ADD COLUMN trade_type TEXT
                    """)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                user_id INTEGER PRIMARY KEY,
+                registered_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
 
 
 
@@ -133,8 +138,9 @@ def create_subscription(user_id, coin, trade_type):
             INSERT INTO monitoring_subscriptions
                 (user_id, coin, trade_type)
             VALUES (?, ?, ?)
-           ON CONFLICT (user_id, coin, trade_type)
+          ON CONFLICT (user_id, coin, trade_type)
 DO UPDATE SET is_active = 1
+WHERE monitoring_subscriptions.is_active = 0
             """,
             (user_id, coin, trade_type)
         )
@@ -153,15 +159,21 @@ def add_notification(user_id, ad_id, message_text, coin, trade_type):
         """, (user_id, ad_id, message_text, coin, trade_type))
 
     return cursor.rowcount == 1
-def get_pending_notifications():
+def mark_notification_failed(notification_id):
     with get_connection() as connection:
         cursor = connection.cursor()
-        cursor.execute("""SELECT id, user_id, message_text, attempts
-FROM notification_queue
-WHERE is_sent = 0
-AND is_failed = 0""")
-        notifications = cursor.fetchall()
-        return notifications
+        cursor.execute("""
+            UPDATE notification_queue
+            SET is_failed = 1,
+                is_processing = 0,
+                processing_started_at = NULL
+            WHERE id = ?
+            AND is_sent = 0
+            AND is_failed = 0
+        """, (notification_id,))
+
+        failed = cursor.rowcount == 1
+        return failed
 def claim_pending_notifications():
     with get_connection() as connection:
         cursor = connection.cursor()
@@ -180,7 +192,9 @@ def release_notification(notification_id):
         cursor.execute("""UPDATE notification_queue
         SET is_processing = 0,
               processing_started_at = NULL
-        WHERE id = ?""",(notification_id,))
+        WHERE id = ?
+        AND is_sent = 0
+        AND is_failed = 0""",(notification_id,))
         released = cursor.rowcount == 1
         return released
 def mark_notification_sent(notification_id):
@@ -194,6 +208,7 @@ def mark_notification_sent(notification_id):
                 processing_started_at = NULL
             WHERE id = ?
             and is_sent = 0
+            AND is_failed = 0
             RETURNING user_id, ad_id, message_text, coin, trade_type""",
         (notification_id,))
 
@@ -208,22 +223,15 @@ def mark_notification_sent(notification_id):
         """, (row[0], row[1], row[2], row[3], row[4]))
 
     return True
-def mark_notification_failed(notification_id):
-    with get_connection() as connection:
-        cursor = connection.cursor()
-        cursor.execute("""UPDATE notification_queue
-SET is_failed = 1,
-    is_processing = 0,
-    processing_started_at = NULL
-WHERE id = ?""",(notification_id,))
-        failed = cursor.rowcount == 1
-        return failed
+
 def save_notification_error(notification_id, error_text):
     with get_connection() as connection:
         cursor = connection.cursor()
         cursor.execute("""UPDATE notification_queue
 SET last_error = ?
-WHERE id = ?""",(error_text, notification_id))
+WHERE id = ?
+AND is_sent = 0
+AND is_failed = 0""",(error_text, notification_id))
         saved = cursor.rowcount == 1
     return saved
 
@@ -234,6 +242,8 @@ def increment_notification_attempts(notification_id):
             UPDATE notification_queue
             SET attempts = attempts + 1
             WHERE id = ?
+            AND is_sent = 0
+AND is_failed = 0
             RETURNING attempts
         """, (notification_id,))
         result = cursor.fetchone()
@@ -249,8 +259,9 @@ def get_user_subscriptions(user_id):
         cursor = connection.cursor()
 
         cursor.execute(
-            """SELECT * FROM monitoring_subscriptions
-            WHERE user_id = ?""",
+            """SELECT subscription_id, user_id, coin, trade_type, is_active
+FROM monitoring_subscriptions
+WHERE user_id = ?""",
             (user_id,)
         )
 
@@ -321,7 +332,7 @@ def get_active_subscriptions():
     with get_connection() as connection:
         cursor = connection.cursor()
         cursor.execute( """
-        SELECT *
+        SELECT subscription_id, user_id, coin, trade_type, is_active
         FROM monitoring_subscriptions
         WHERE is_active = 1;
         """)
@@ -331,7 +342,7 @@ def get_active_subscriptions():
 def get_subscriptions_by_trade(coin, trade_type):
     with get_connection() as connection:
         cursor = connection.cursor()
-        cursor.execute( """SELECT *
+        cursor.execute( """SELECT subscription_id, user_id, coin, trade_type, is_active
     FROM monitoring_subscriptions
     WHERE coin = ?
     AND trade_type = ?
@@ -340,12 +351,19 @@ def get_subscriptions_by_trade(coin, trade_type):
     (coin, trade_type))
         subscriptions = cursor.fetchall()
         return subscriptions
-
+def register_user(user_id):
+    with get_connection() as connection:
+        cursor = connection.cursor()
+        cursor.execute("""INSERT INTO users (user_id)
+VALUES (?)
+ON CONFLICT(user_id) DO NOTHING""",(user_id,))
+        registered = cursor.rowcount == 1
+        return registered
 def get_users_count():
     with get_connection() as connection:
         cursor = connection.cursor()
 
-        cursor.execute("SELECT COUNT(*) FROM user_settings")
+        cursor.execute("SELECT COUNT(*) FROM users")
 
         return cursor.fetchone()[0]
 

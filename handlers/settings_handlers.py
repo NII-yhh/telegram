@@ -93,12 +93,27 @@ def register_settings_handlers(bot):
         elif setting_type == "amount":
             if value not in [100, 500, 1000, 5000]:
                 return
+            settings = get_user_settings(user_id)
+            if value > settings["max_amount_cny"]:
+                bot.send_message(
+                    call.message.chat.id,
+                    "❌ Минимальная сумма не может превышать максимальную."
+                )
+                return
 
             save_min_amount_cny(user_id, value)
             message = f"Минимальная сумма сделки: {value} CNY"
 
         elif setting_type == "max_amount":
             if value not in [5000, 10000, 25000, 50000]:
+                return
+            settings = get_user_settings(user_id)
+
+            if value < settings["min_amount_cny"]:
+                bot.send_message(
+                    call.message.chat.id,
+                    "❌ Максимальная сумма не может быть меньше минимальной."
+                )
                 return
 
             save_max_amount_cny(user_id, value)

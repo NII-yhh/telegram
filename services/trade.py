@@ -12,8 +12,15 @@ def load_trade_ads(
     limit=10,
     max_pages=10
 ):
+    if trade_type not in ("BUY", "SELL"):
+        raise ValueError("Некорректное направление сделки")
     all_ads = []
     seen_ids = set()
+    if limit < 1:
+        raise ValueError("Лимит объявлений должен быть больше 0")
+
+    if max_pages < 1:
+        raise ValueError("Количество страниц должно быть больше 0")
 
     for page in range(1, max_pages + 1):
 

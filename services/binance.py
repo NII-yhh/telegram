@@ -11,7 +11,7 @@ def post_with_retry(payload, attempts=3, timeout=20):
     if attempts < 1:
         raise ValueError("Количество попыток должно быть не меньше 1")
 
-    retry_status_codes = (429, 500, 502, 503, 504)
+    retry_status_codes = (408, 429, 500, 502, 503, 504)
 
     for attempt in range(1, attempts + 1):
         try:
@@ -39,15 +39,19 @@ def post_with_retry(payload, attempts=3, timeout=20):
                 except (TypeError, ValueError):
                     delay = 2 ** (attempt - 1)
 
+
                 delay += random.uniform(0, 1)
+                delay = max(0, min(delay, 60))
 
                 logging.warning(
                     "Binance вернул HTTP %s. Повтор через %.2f сек.",
                     response.status_code,
                     delay
                 )
+                delay = max(0, min(delay, 60))
 
                 time.sleep(delay)
+
                 continue
 
             response.raise_for_status()
@@ -68,13 +72,20 @@ def post_with_retry(payload, attempts=3, timeout=20):
 
 
 def get_binance_ads(payload):
-    response = post_with_retry(payload)
-    data = response.json()
+    try:
+        response = post_with_retry(payload)
+        data = response.json()
+
+    except requests.exceptions.JSONDecodeError:
+        logging.exception("Данные некорректны Binance")
+        raise
 
     if not isinstance(data, dict):
         raise ValueError("Неожиданный формат ответа Binance")
+    if "data" not in data:
+        raise KeyError("В ответе Binance отсутствует ключ 'data'")
 
-    ads = data.get("data", [])
+    ads = data["data"]
 
     if not isinstance(ads, list):
         raise ValueError("Некорректный список объявлений")

@@ -228,6 +228,9 @@ def run_monitoring_cycle(bot):
                                         user_id,
                                         ad_id,
                                         message_text,
+                                        coin,
+                                        trade_type,
+
                                     )
 
                             saved = save_seen_ad(

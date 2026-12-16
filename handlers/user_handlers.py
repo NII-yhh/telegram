@@ -127,10 +127,16 @@ def register_user_handlers(bot):
             f"📊 Твоя статистика P2P Tracker\n\n"
             f"📩 Всего отправлено: {stats['total_sent']}\n"
             f"🕒 За последние 24 часа: {stats['sent_last_24h']}\n"
+            f"📆 За последние 7 дней: {stats['sent_last_7days']}\n"
+            f"🗓 За последние 30 дней: {stats['sent_last_30days']}\n"
+            f"📅 Сегодня: {stats['sent_today']}\n"
+            f"📅 Вчера: {stats['sent_yesterday']}\n"
+            f"📅 Позавчера: {stats['sent_day_before']}\n"
             f"❌ Неудачных отправок: {stats['failed']}\n"
             f"🔔 Активных подписок: {stats['active_subscriptions']}\n"
             f"\n🪙 Статистика по монетам:\n{coin_text}\n"
             f"\n🔄 Статистика по направлениям:\n{trade_text}\n"
+
         )
 
         bot.send_message(message.chat.id, text)

@@ -466,6 +466,34 @@ def get_notification_stats(user_id):
             AND sent_at >= datetime('now', '-24 hours')
         """, (user_id,))
         sent_last_24h = cursor.fetchone()[0]
+        cursor.execute("""
+        SELECT COUNT(*)
+        FROM notification_history
+        WHERE user_id = ?
+        AND sent_at >= datetime('now', '-7 days')"""
+                       , (user_id,))
+        sent_last_7days = cursor.fetchone()[0]
+        cursor.execute(""" SELECT COUNT(*)
+            FROM notification_history
+            WHERE user_id = ?
+            AND sent_at >= datetime('now', '-30 days')
+        """, (user_id,))
+        sent_last_30days = cursor.fetchone()[0]
+        cursor.execute(""" SELECT COUNT(*)
+        FROM notification_history
+        WHERE user_id = ?
+        AND date(sent_at) = date('now')""",(user_id,))
+        sent_today = cursor.fetchone()[0]
+        cursor.execute("""SELECT COUNT(*)
+        FROM notification_history
+        WHERE user_id = ?
+        AND date(sent_at) = date('now', '-1 day')""",(user_id,))
+        sent_yesterday = cursor.fetchone()[0]
+        cursor.execute("""SELECT COUNT(*)
+        FROM notification_history
+        WHERE user_id = ?
+        AND date(sent_at) = date('now', '-2 day')""",(user_id,))
+        sent_day_before = cursor.fetchone()[0]
 
         cursor.execute("""
             SELECT COUNT(*)
@@ -481,11 +509,17 @@ WHERE user_id = ?
 AND is_active = 1""", (user_id,))
         active_subscriptions = cursor.fetchone()[0]
 
+
         return {
             "total_sent": total,
             "sent_last_24h": sent_last_24h,
             "failed": failed,
-            "active_subscriptions": active_subscriptions
+            "active_subscriptions": active_subscriptions,
+            "sent_last_7days": sent_last_7days,
+            "sent_last_30days": sent_last_30days,
+            "sent_today": sent_today,
+            "sent_yesterday": sent_yesterday,
+            "sent_day_before": sent_day_before,
         }
 def get_notification_stats_by_coin(user_id):
     with get_connection() as connection:

@@ -101,6 +101,13 @@ def register_user_handlers(bot):
         # Статистика по монетам
         coin_stats = get_notification_stats_by_coin(user_id)
         coin_lines = []
+        top_coins = coin_stats[:5]
+        top_lines = []
+        for coin, count in top_coins:
+            top_lines.append(f"{coin} - {count}")
+        top_text ="\n".join(top_lines)
+        if not top_text:
+            top_text = "Пока нет данных"
 
         for coin, count in coin_stats:
             coin_lines.append(f"{coin} — {count}")
@@ -136,6 +143,7 @@ def register_user_handlers(bot):
             f"🔔 Активных подписок: {stats['active_subscriptions']}\n"
             f"\n🪙 Статистика по монетам:\n{coin_text}\n"
             f"\n🔄 Статистика по направлениям:\n{trade_text}\n"
+            f"\n🏆 Топ-5 монет:\n{top_text}\n"
 
         )
 

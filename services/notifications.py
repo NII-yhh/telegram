@@ -17,4 +17,3 @@ def is_temporary_error(error):
         status_code = error.result.status_code
         return status_code == 429 or 500 <= status_code <= 599
     return False
-

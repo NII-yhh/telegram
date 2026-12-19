@@ -91,5 +91,3 @@ def get_binance_ads(payload):
         raise ValueError("Некорректный список объявлений")
 
     return ads
-
-

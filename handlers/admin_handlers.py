@@ -4,7 +4,7 @@ import logging
 from functools import wraps
 
 from config import ADMIN_ID
-from database import get_users_count
+from database import get_users_count, get_admin_overview_stats
 
 
 def is_admin(user_id):
@@ -43,6 +43,7 @@ def register_admin_handlers(bot):
             message,
             "🛠 Панель администратора\n\n"
             "/users — количество пользователей"
+            "/admin_stats — общая статистика бота"
         )
 
     @bot.message_handler(commands=["users"])
@@ -65,3 +66,22 @@ def register_admin_handlers(bot):
                 message,
                 "Не удалось получить статистику."
             )
+
+    @bot.message_handler(commands=["admin_stats"])
+    @admin_only(bot)
+    def admin_stats_command(message):
+        statistics = get_admin_overview_stats()
+
+        text = (
+            f"📊 Общая статистика P2P Tracker\n\n"
+            f"👥 Всего пользователей: {statistics['users_count']}\n"
+            f"🔔 Активных подписок: {statistics['active_subscriptions']}\n"
+            f"📨 Всего отправлено уведомлений: {statistics['total_sent']}\n"
+            f"🕒 Уведомления за последние 24 часа: {statistics['sent_last_24hours']}\n"
+            f"🆕 Новые пользователи за последние 7 дней: {statistics['new_users_7days']}\n"
+            f"❌ Неудачные отправки: {statistics['failed']}"
+        )
+
+        bot.reply_to(message, text)
+
+

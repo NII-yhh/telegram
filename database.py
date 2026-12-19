@@ -562,3 +562,37 @@ def get_notification_stats_by_trade(user_id):
         """, (user_id,))
         rows = cursor.fetchall()
         return rows
+def get_admin_overview_stats():
+    with get_connection() as connection:
+        cursor = connection.cursor()
+        cursor.execute("""SELECT COUNT(*)
+FROM users """)
+        users_count = cursor.fetchone()[0]
+        cursor.execute("""SELECT COUNT(*)
+FROM notification_history
+        """)
+        total = cursor.fetchone()[0]
+        cursor.execute("""SELECT COUNT(*)
+    FROM users
+    WHERE registered_at >= datetime('now', '-7 days')""")
+        new_users_7days = cursor.fetchone()[0]
+        cursor.execute("""SELECT COUNT(*)
+        FROM notification_history
+        WHERE sent_at >= datetime('now', '-24 hours')""")
+        sent_last_24hours = cursor.fetchone()[0]
+        cursor.execute("""SELECT COUNT(*)
+        FROM notification_queue
+        WHERE is_failed = 1""")
+        failed = cursor.fetchone()[0]
+        cursor.execute("""SELECT COUNT(*)
+        FROM monitoring_subscriptions
+        WHERE is_active = 1""")
+        active_subscriptions = cursor.fetchone()[0]
+        return {
+            "total_sent": total,
+            "failed": failed,
+            "active_subscriptions": active_subscriptions,
+            "new_users_7days": new_users_7days,
+            "sent_last_24hours": sent_last_24hours,
+            "users_count": users_count,
+        }

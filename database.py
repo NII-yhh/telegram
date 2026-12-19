@@ -596,3 +596,12 @@ FROM notification_history
             "sent_last_24hours": sent_last_24hours,
             "users_count": users_count,
         }
+def get_admin_trade_stats():
+    with get_connection() as connection:
+        cursor = connection.cursor()
+        cursor.execute("""SELECT trade_type, COUNT(*)
+        FROM notification_history
+         WHERE  trade_type IS NOT NULL
+         GROUP BY trade_type""")
+        rows = cursor.fetchall()
+        return rows

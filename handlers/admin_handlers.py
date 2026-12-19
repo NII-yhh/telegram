@@ -4,7 +4,7 @@ import logging
 from functools import wraps
 
 from config import ADMIN_ID
-from database import get_users_count, get_admin_overview_stats
+from database import get_users_count, get_admin_overview_stats, get_admin_trade_stats
 
 
 def is_admin(user_id):
@@ -71,6 +71,16 @@ def register_admin_handlers(bot):
     @admin_only(bot)
     def admin_stats_command(message):
         statistics = get_admin_overview_stats()
+        trade_stats = get_admin_trade_stats()
+        buy_count = 0
+        sell_count = 0
+
+        for trade_type, count in trade_stats:
+            if trade_type == 'BUY':
+                buy_count += count
+            elif trade_type == 'SELL':
+                sell_count += count
+
 
         text = (
             f"📊 Общая статистика P2P Tracker\n\n"
@@ -80,6 +90,8 @@ def register_admin_handlers(bot):
             f"🕒 Уведомления за последние 24 часа: {statistics['sent_last_24hours']}\n"
             f"🆕 Новые пользователи за последние 7 дней: {statistics['new_users_7days']}\n"
             f"❌ Неудачные отправки: {statistics['failed']}"
+            f"\n\n🟢 BUY: {buy_count}\n"
+            f"🔴 SELL: {sell_count}"
         )
 
         bot.reply_to(message, text)

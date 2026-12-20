@@ -116,6 +116,14 @@ def init_db():
                 registered_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
         """)
+        cursor.execute("PRAGMA table_info(users)")
+        columns = [column[1] for column in cursor.fetchall()]
+
+        if "last_active_at" not in columns:
+            cursor.execute("""
+                ALTER TABLE users
+                ADD COLUMN last_active_at TEXT
+            """)
 
 
 
@@ -359,6 +367,14 @@ VALUES (?)
 ON CONFLICT(user_id) DO NOTHING""",(user_id,))
         registered = cursor.rowcount == 1
         return registered
+def update_user_activity(user_id):
+    with get_connection() as connection:
+        cursor = connection.cursor()
+        cursor.execute("""
+            UPDATE users
+            SET last_active_at = CURRENT_TIMESTAMP
+            WHERE user_id = ?
+        """, (user_id,))
 def get_users_count():
     with get_connection() as connection:
         cursor = connection.cursor()

@@ -20,6 +20,7 @@ from database import (
     get_notification_stats_by_coin,
     get_notification_stats_by_trade,
     register_user,
+    update_user_activity
 )
 
 
@@ -59,6 +60,7 @@ def register_user_handlers(bot):
     def start_command(message):
         keyboard = get_coins_keyboard()
         register_user(message.from_user.id)
+        update_user_activity(message.from_user.id)
 
         with open(PHOTO_PATH, "rb") as photo:
             bot.send_photo(

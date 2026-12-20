@@ -85,6 +85,8 @@ def register_admin_handlers(bot):
         coins_text = ""
         for coin, count in coin_stats:
             coins_text += f"\n▪️ {coin}: {count}"
+        if not coins_text:
+            coins_text = "\n▪️ Пока нет активных подписок"
         text = (
             f"📊 Общая статистика P2P Tracker\n\n"
             f"👥 Всего пользователей: {statistics['users_count']}\n"
@@ -96,7 +98,7 @@ def register_admin_handlers(bot):
             f"\n\n🟢 BUY: {buy_count}\n"
             f"🔴 SELL: {sell_count}\n\n"
             f"📈 Популярность монет по активным подпискам:"
-            f"{coins_text if coins_text else '\n▪️ Пока нет активных подписок'}"
+            f"{coins_text}"
         )
 
         bot.reply_to(message, text)

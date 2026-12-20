@@ -605,3 +605,14 @@ def get_admin_trade_stats():
          GROUP BY trade_type""")
         rows = cursor.fetchall()
         return rows
+
+def get_admin_coin_stats():
+    with get_connection() as connection:
+        cursor = connection.cursor()
+        cursor.execute("""SELECT coin, COUNT(*)
+        FROM monitoring_subscriptions
+        WHERE is_active = 1
+        GROUP BY coin
+        ORDER BY COUNT(*) DESC""")
+        coins = cursor.fetchall()
+        return coins

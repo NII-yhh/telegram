@@ -36,6 +36,8 @@ def test_run_monitoring_cycle():
             123456,
             "TEST_AD_001",
             "Тестовое уведомление",
+            "BTC",
+            "BUY",
         )
 
         mock_save.assert_called_once_with(
@@ -279,13 +281,17 @@ def test_skip_invalid_and_process_valid():
         mock_add.assert_any_call(
             123456,
             "TEST_AD_002",
-            "Тестовое уведомление"
+            "Тестовое уведомление",
+            "BTC",
+            "BUY"
         )
 
         mock_add.assert_any_call(
             123456,
             "TEST_AD_003",
-            "Тестовое уведомление"
+            "Тестовое уведомление",
+            "BTC",
+            "BUY"
         )
 
         assert mock_add.call_count == 2

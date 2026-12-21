@@ -292,8 +292,8 @@ def register_user_handlers(bot):
 
         bot.answer_callback_query(call.id)
 
-        bot.edit_message_caption(
-            caption=(
+        bot.edit_message_text(
+            text=(
                 f"Выбрана монета: {coin}\n\n"
                 "Выбери направление торговли:"
             ),

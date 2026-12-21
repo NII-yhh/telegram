@@ -632,3 +632,19 @@ def get_admin_coin_stats():
         ORDER BY COUNT(*) DESC""")
         coins = cursor.fetchall()
         return coins
+
+def get_admin_active_users_stats():
+    with get_connection() as connection:
+        cursor = connection.cursor()
+        cursor.execute("""SELECT COUNT(*)
+        FROM users
+        WHERE last_active_at >= datetime('now', '-7 days')""")
+        active_7days = cursor.fetchone()[0]
+        cursor.execute("""SELECT COUNT(*)
+        FROM users
+        WHERE last_active_at >= datetime('now', '-30 days')""")
+        active_30days = cursor.fetchone()[0]
+        return {
+            "active_7days": active_7days,
+            "active_30days": active_30days,
+        }

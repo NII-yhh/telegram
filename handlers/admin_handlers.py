@@ -4,7 +4,7 @@ import logging
 from functools import wraps
 
 from config import ADMIN_ID
-from database import get_users_count, get_admin_overview_stats, get_admin_trade_stats, get_admin_coin_stats
+from database import get_users_count, get_admin_overview_stats, get_admin_trade_stats, get_admin_coin_stats, get_admin_active_users_stats
 
 
 def is_admin(user_id):
@@ -72,6 +72,7 @@ def register_admin_handlers(bot):
     def admin_stats_command(message):
         statistics = get_admin_overview_stats()
         trade_stats = get_admin_trade_stats()
+        active_users = get_admin_active_users_stats()
         buy_count = 0
         sell_count = 0
 
@@ -87,6 +88,8 @@ def register_admin_handlers(bot):
             coins_text += f"\n▪️ {coin}: {count}"
         if not coins_text:
             coins_text = "\n▪️ Пока нет активных подписок"
+        active_7days = active_users["active_7days"]
+        active_30days = active_users["active_30days"]
         text = (
             f"📊 Общая статистика P2P Tracker\n\n"
             f"👥 Всего пользователей: {statistics['users_count']}\n"
@@ -98,7 +101,10 @@ def register_admin_handlers(bot):
             f"\n\n🟢 BUY: {buy_count}\n"
             f"🔴 SELL: {sell_count}\n\n"
             f"📈 Популярность монет по активным подпискам:"
-            f"{coins_text}"
+            f"{coins_text}\n\n"
+            f"🟢 Активные пользователи за 7 дней: {active_7days}\n"
+            f"🟢 Активные пользователи за 30 дней: {active_30days}\n"
+
         )
 
         bot.reply_to(message, text)
